@@ -14,10 +14,12 @@ import (
 const (
 	placeholderCountry = "{CC}"
 	placeholderCity    = "{CITY}"
+	placeholderOS      = "{OS}"
 	placeholderSession = "{SESSION}"
 )
 
-// Template expands {CC} to the country, {CITY} to "_city_<city>" (or nothing) and {SESSION} to the sticky id.
+// Template expands {CC} to the country, {CITY} to "_city_<city>" (or nothing), {OS} to "_os_<os>" (or nothing,
+// see osSegment) and {SESSION} to the sticky id.
 type Template struct {
 	template                        string
 	vendor                          Vendor
@@ -93,7 +95,7 @@ func NewTemplate(raw string, v Vendor) (*Template, error) {
 		}
 	}
 	sample := strings.NewReplacer(
-		placeholderCountry, "US", placeholderCity, "", placeholderSession, "session1",
+		placeholderCountry, "US", placeholderCity, "", placeholderOS, "", placeholderSession, "session1",
 	).Replace(raw)
 	parsed, err := url.Parse(sample)
 	if err != nil {
@@ -175,6 +177,7 @@ func (t *Template) Acquire(ctx context.Context, r Request) (Lease, error) {
 	expanded := strings.NewReplacer(
 		placeholderCountry, countryValue,
 		placeholderCity, citySegment,
+		placeholderOS, osSegment(r.OS),
 		placeholderSession, sessionValue,
 	).Replace(t.template)
 	return Lease{
@@ -183,6 +186,16 @@ func (t *Template) Acquire(ctx context.Context, r Request) (Lease, error) {
 		Country:   country,
 		RTC:       v.RTC,
 	}, nil
+}
+
+// osSegment is the residential pools' exit-OS selector for the OSes they filter on (useragent.OS spellings);
+// any other OS, or none, selects no OS filter.
+func osSegment(os string) string {
+	switch os {
+	case "windows", "macos", "linux", "android", "ios":
+		return "_os_" + os
+	}
+	return ""
 }
 
 // normalizeCity mirrors the residential pools' city selector: case is preserved, invalid bytes are rejected, not dropped.

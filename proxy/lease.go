@@ -23,6 +23,7 @@ type Lease struct {
 type Request struct {
 	Country string // ISO 3166-1 alpha-2
 	City    string // rejected by providers that cannot target cities
+	OS      string // the device's useragent.OS; only a template's {OS} reads it
 	Session string // pins a sticky session; empty mints a fresh one
 }
 

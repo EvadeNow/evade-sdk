@@ -207,6 +207,22 @@ func TestAcquireCity(t *testing.T) {
 	}
 }
 
+func TestAcquireOS(t *testing.T) {
+	tmpl := mustTemplate(t, "http://u_c_{CC}{OS}_s_{SESSION}:p@pool.example.com:10000", Generic())
+	for os, want := range map[string]string{
+		"windows": "_os_windows", "macos": "_os_macos", "linux": "_os_linux", "android": "_os_android", "ios": "_os_ios",
+		"chromeos": "", "": "",
+	} {
+		lease, err := tmpl.Acquire(context.Background(), Request{Country: "AU", OS: os, Session: "sess01"})
+		if err != nil {
+			t.Fatalf("os %q: %v", os, err)
+		}
+		if want := "http://u_c_AU" + want + "_s_sess01:p@pool.example.com:10000"; lease.URL != want {
+			t.Errorf("os %q: URL = %q, want %q", os, lease.URL, want)
+		}
+	}
+}
+
 func TestGenericPassthrough(t *testing.T) {
 	tmpl := mustTemplate(t, "  http://u:p@proxy.example.com:8080 ", Generic())
 	lease, err := tmpl.Acquire(context.Background(), Request{Country: "ignored"})
