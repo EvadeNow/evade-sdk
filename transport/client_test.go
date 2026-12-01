@@ -52,6 +52,13 @@ func TestNewRejectsInvalidConfig(t *testing.T) {
 			c.Profile.Behavior.ConnectUserAgent = true
 			c.Proxy = proxy.Lease{URL: "http://proxy.example:8080"}
 		}, "UserAgent"},
+		{"connect timeout below one second", func(c *Config) { c.ConnectTimeout = 999 * time.Millisecond }, "ConnectTimeout"},
+		{"connect timeout not below timeout", func(c *Config) { c.ConnectTimeout = c.Timeout }, "ConnectTimeout"},
+		{"connect timeout with dial context", func(c *Config) {
+			c.ConnectTimeout = 10 * time.Second
+			c.Proxy = proxy.Lease{URL: "http://proxy.example:8080"}
+			c.DialContext = (&net.Dialer{}).DialContext
+		}, "ConnectTimeout"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -165,8 +172,19 @@ func TestResolveOptionsPerFlag(t *testing.T) {
 			t.Fatal(err)
 		}
 		if got.route != routeDirect || got.proxyURL != "" || got.transport != nil || got.connectHeaders != nil ||
-			got.randomExtensionOrder || got.followRedirects || got.jar != nil || got.timeout != 1500*time.Millisecond {
+			got.randomExtensionOrder || got.followRedirects || got.jar != nil || got.timeout != 1500*time.Millisecond || got.connectTimeout != 0 {
 			t.Fatalf("defaults = %+v", got)
+		}
+	})
+	t.Run("connect timeout", func(t *testing.T) {
+		config := base()
+		config.ConnectTimeout = time.Second
+		got, err := resolveOptions(config)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.connectTimeout != time.Second || got.timeout != 1500*time.Millisecond {
+			t.Fatalf("connect timeout = %v, timeout = %v; want 1s beside 1.5s", got.connectTimeout, got.timeout)
 		}
 	})
 	t.Run("transport options", func(t *testing.T) {

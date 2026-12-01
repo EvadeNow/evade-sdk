@@ -24,6 +24,7 @@ type Config struct {
 	UserAgent          string      // sent on proxy CONNECT; required when Profile.Behavior.ConnectUserAgent
 	Proxy              proxy.Lease // zero value connects directly
 	Timeout            time.Duration
+	ConnectTimeout     time.Duration // zero, or at least MinTimeout and below Timeout: bounds the dial, proxy TLS and CONNECT answer apart from Timeout
 	Jar                fhttp.CookieJar
 	FollowRedirects    bool
 	CheckRedirect      func(*fhttp.Request, []*fhttp.Request) error            // nil preserves tls-client's redirect policy
@@ -68,6 +69,7 @@ const (
 type clientOptions struct {
 	profile              profiles.ClientProfile
 	timeout              time.Duration
+	connectTimeout       time.Duration
 	jar                  fhttp.CookieJar
 	randomExtensionOrder bool
 	connectHeaders       fhttp.Header
@@ -87,6 +89,15 @@ func resolveOptions(c Config) (clientOptions, error) {
 	if c.Timeout < MinTimeout {
 		return clientOptions{}, &ConfigError{Field: "Timeout", Reason: fmt.Sprintf("%s is below %s", c.Timeout, MinTimeout)}
 	}
+	switch {
+	case c.ConnectTimeout == 0:
+	case c.ConnectTimeout < MinTimeout:
+		return clientOptions{}, &ConfigError{Field: "ConnectTimeout", Reason: fmt.Sprintf("%s is below %s", c.ConnectTimeout, MinTimeout)}
+	case c.ConnectTimeout >= c.Timeout:
+		return clientOptions{}, &ConfigError{Field: "ConnectTimeout", Reason: fmt.Sprintf("%s is not below Timeout %s", c.ConnectTimeout, c.Timeout)}
+	case c.DialContext != nil:
+		return clientOptions{}, &ConfigError{Field: "ConnectTimeout", Reason: "a caller DialContext dials on its own"}
+	}
 	scheme := ""
 	if c.Proxy.URL != "" {
 		parsed, err := url.Parse(c.Proxy.URL)
@@ -104,6 +115,7 @@ func resolveOptions(c Config) (clientOptions, error) {
 	resolved := clientOptions{
 		profile:              c.Profile.Client,
 		timeout:              c.Timeout,
+		connectTimeout:       c.ConnectTimeout,
 		jar:                  c.Jar,
 		randomExtensionOrder: c.Profile.Behavior.RandomizeExtensionOrder,
 		followRedirects:      c.FollowRedirects,
@@ -141,6 +153,13 @@ func (o clientOptions) options() []tlsclient.HttpClientOption {
 		tlsclient.WithTimeoutMilliseconds(int(o.timeout.Milliseconds())),
 		// Proxied browsers can't use QUIC, and tls-client refuses HTTP/3 over non-SOCKS5 proxies.
 		tlsclient.WithDisableHttp3(),
+	}
+	if o.connectTimeout != 0 {
+		// The first hop (the TCP dial to the proxy or the site, an https proxy's TLS handshake and the proxy's CONNECT
+		// answer) is bounded apart from the request timeout, so a dead proxy fails within it. It is the dialer's
+		// Timeout, which the monorepo's tls-client fork (libraries/tls-client) honours; upstream v1.18.1 overwrites it
+		// with the request timeout.
+		options = append(options, tlsclient.WithDialer(net.Dialer{Timeout: o.connectTimeout}))
 	}
 	if o.jar != nil {
 		options = append(options, tlsclient.WithCookieJar(o.jar))
