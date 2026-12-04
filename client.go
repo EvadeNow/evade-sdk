@@ -282,12 +282,17 @@ func apiError(status int, raw []byte, limit RateLimit) *APIError {
 		return failure
 	}
 	var envelope ErrorEnvelope
-	if json.Unmarshal(text, &envelope) != nil || envelope.Error.Code == "" {
-		failure.Message = string(text)
+	if json.Unmarshal(text, &envelope) == nil && envelope.Error.Code != "" {
+		failure.Code = Code(envelope.Error.Code)
+		failure.Message = envelope.Error.Message
+		failure.ChallengeVariantID = envelope.Error.ChallengeVariantID
 		return failure
 	}
-	failure.Code = Code(envelope.Error.Code)
-	failure.Message = envelope.Error.Message
-	failure.ChallengeVariantID = envelope.Error.ChallengeVariantID
+	var solve SolveErrorBody
+	if json.Unmarshal(text, &solve) == nil && solve.ErrorCode != "" {
+		failure.Code, failure.Message, failure.Stage, failure.Reason = Code(solve.ErrorCode), solve.Message, solve.Stage, solve.Reason
+		return failure
+	}
+	failure.Message = string(text)
 	return failure
 }
