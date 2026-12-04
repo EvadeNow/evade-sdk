@@ -357,8 +357,14 @@ the identical body each time:
 
 ## Errors
 
-A failed solve returns `*evade.APIError`. `Attempts` is how many requests were
-sent, so above 1 the client already backed off:
+A failed solve returns `*evade.APIError`. Akamai, BMP, Cloudflare and DataDome
+answer a failure of `/solve` itself with
+`{"success":false,"error_code","message","stage","reason"}` and a key or quota
+refusal (and a `/user-agents` failure) with
+`{"success":false,"error":{"code","message"}}`; shape and reCAPTCHA answer an
+`error` object everywhere. Both decode into `Code` and `Message`, the first also into
+`Stage` and `Reason`. `Attempts` is how many requests were sent, so above 1 the
+client already backed off:
 
 ```go
 var apiErr *evade.APIError

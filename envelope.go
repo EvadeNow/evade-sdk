@@ -9,7 +9,9 @@ import (
 	http "github.com/bogdanfinn/fhttp"
 )
 
-// ErrorEnvelope is the body every solve server writes on a non-2xx response.
+// ErrorEnvelope is the body a key or quota refusal and a failure of a route
+// other than /solve (/user-agents) carry, and every non-2xx body of shape and
+// recaptcha.
 type ErrorEnvelope struct {
 	Success bool      `json:"success"`
 	Error   ErrorBody `json:"error"`
@@ -21,13 +23,22 @@ type ErrorBody struct {
 	ChallengeVariantID string `json:"challenge_variant_id,omitempty"` // shape only
 }
 
-// Code is ErrorBody.Code. The catalog is the solvers' shared one (the
-// storage.ErrorCodes list, in its order: caller codes, then ours); each
-// constant's comment names the targets whose /solve, /user-agents or
-// /solve/outcome answer it today. "every target" is recaptcha, shape,
-// datadome, akamai and cloudflare. Akamai's own /solve failures are not
-// this envelope (akamai.Error decodes them, its codes are akamai.Code*);
-// only its auth, quota and /user-agents refusals are.
+// SolveErrorBody is the body a failure of /solve itself carries on akamai,
+// bmp, cloudflare and datadome.
+type SolveErrorBody struct {
+	Success   bool   `json:"success"`
+	ErrorCode string `json:"error_code"`
+	Message   string `json:"message"`
+	Stage     string `json:"stage"`
+	Reason    string `json:"reason"`
+}
+
+// Code is ErrorBody.Code or SolveErrorBody.ErrorCode. The catalog is the
+// solvers' shared one (the storage.ErrorCodes list, in its order: caller
+// codes, then ours); each constant's comment names the targets whose /solve,
+// /user-agents or /solve/outcome answer it today. "every target" is
+// recaptcha, shape, datadome, akamai and cloudflare. Akamai's own /solve
+// codes outside the catalog are akamai.Code*.
 type Code string
 
 // Caller codes: the request, the key, the session, the proxy or the target
@@ -76,17 +87,23 @@ const (
 	CodeChallengeUnsolved Code = "challenge_unsolved" // recaptcha: the image challenge was not solved
 )
 
-// APIError is a non-2xx response. When the body is not an ErrorEnvelope,
-// Code is empty and Message holds the raw body. Attempts counts the requests
-// Call sent, so above 1 the 429/503 answers were already retried and
-// retrying again at once only adds load.
+// APIError is a non-2xx response, decoded from either body: ErrorEnvelope
+// (Code, Message, ChallengeVariantID) or SolveErrorBody (Code, Message,
+// Stage, Reason). When the body is neither, Code is empty and Message holds
+// the raw body. Attempts counts the requests Call sent, so above 1 the
+// 429/503 answers were already retried and retrying again at once only adds
+// load.
 type APIError struct {
 	Status             int
 	Code               Code
 	Message            string
 	ChallengeVariantID string
-	RateLimit          RateLimit
-	Attempts           int
+	// Stage names the server stage that refused, Reason refines the code
+	// (akamai's 409 telemetry answers, datadome's rotation enrolment
+	// failure); both only from a SolveErrorBody.
+	Stage, Reason string
+	RateLimit     RateLimit
+	Attempts      int
 }
 
 func (e *APIError) Error() string {

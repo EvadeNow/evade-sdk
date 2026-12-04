@@ -216,10 +216,11 @@ func TestSolveStagesSendTaskAndModeAndDecode(t *testing.T) {
 
 func TestSolveFailureReturnsZeroAndAPIError(t *testing.T) {
 	client, _, _ := solveServer(t, http.StatusUnprocessableEntity,
-		[]byte(`{"error":{"code":"challenge_unsupported","message":"bundle has no PVL2 worker"},"success":false}`))
+		[]byte(`{"success":false,"error_code":"challenge_unsupported","message":"bundle has no PVL2 worker","stage":"captcha"}`+"\n"))
 	got, err := datadome.SolveCaptcha(context.Background(), client, captchaRequest())
 	var apiErr *evade.APIError
-	if !errors.As(err, &apiErr) || apiErr.Code != evade.CodeChallengeUnsupported || apiErr.Message != "bundle has no PVL2 worker" {
+	if !errors.As(err, &apiErr) || apiErr.Code != evade.CodeChallengeUnsupported || apiErr.Message != "bundle has no PVL2 worker" ||
+		apiErr.Stage != "captcha" {
 		t.Fatalf("error = %v", err)
 	}
 	if !reflect.DeepEqual(got, datadome.CaptchaResponse{}) {

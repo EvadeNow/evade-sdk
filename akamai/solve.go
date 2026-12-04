@@ -2,7 +2,6 @@ package akamai
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -126,26 +125,14 @@ func (e *Error) Error() string {
 
 func (e *Error) Unwrap() error { return e.api }
 
-// typed turns an *evade.APIError into an *Error: /solve's own body
-// (error_code) is not the shared envelope, so it arrives whole in Message.
+// typed turns an *evade.APIError into an *Error; a body that is neither error
+// body stays the *evade.APIError.
 func typed(err error) error {
 	var api *evade.APIError
-	if !errors.As(err, &api) {
+	if !errors.As(err, &api) || api.Code == "" {
 		return err
 	}
-	failure := &Error{Status: api.Status, Code: api.Code, Message: api.Message, api: api}
-	if failure.Code == "" {
-		var body struct {
-			ErrorCode string `json:"error_code"`
-			Message   string `json:"message"`
-			Stage     string `json:"stage"`
-			Reason    string `json:"reason"`
-		}
-		if json.Unmarshal([]byte(api.Message), &body) != nil || body.ErrorCode == "" {
-			return err
-		}
-		failure.Code, failure.Message, failure.Stage, failure.Reason = evade.Code(body.ErrorCode), body.Message, body.Stage, body.Reason
-	}
+	failure := &Error{Status: api.Status, Code: api.Code, Message: api.Message, Stage: api.Stage, Reason: api.Reason, api: api}
 	switch failure.Code {
 	case CodeDeviceUnavailable, CodeRequestCancelled, evade.CodeRateLimited, evade.CodeStorageUnavailable, evade.CodeQuotaUnavailable:
 		failure.Retryable = true
