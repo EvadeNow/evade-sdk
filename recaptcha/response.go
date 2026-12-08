@@ -16,7 +16,7 @@ type Response struct {
 	// It excludes own decode, network requests, readiness waits and the
 	// rest of the solve; it is not end-to-end latency.
 	GenMS     float64 `json:"genMs"`
-	ProfileID string  `json:"profileId"` // output device id, not a public request selector
+	ProfileID string  `json:"profileId,omitempty"` // the Record minted as; internal callers only
 }
 
 // Verification reports the image challenge the solver answered server-side.
