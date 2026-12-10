@@ -59,7 +59,7 @@ const (
 	CodeProxyTimeout      Code = "proxy_timeout"      // recaptcha, shape, cloudflare
 	CodeTargetError       Code = "target_error"       // recaptcha, shape
 	CodeSolveCanceled     Code = "solve_canceled"     // recaptcha, shape, datadome, cloudflare
-	CodeSolveNotFound     Code = "solve_not_found"    // shape /solve/outcome
+	CodeSolveNotFound     Code = "solve_not_found"    // shape, recaptcha /solve/outcome
 )
 
 // Our codes: only a change to the solver, its data or its infrastructure
@@ -75,7 +75,7 @@ const (
 	CodeAuthUnavailable      Code = "auth_unavailable"      // cloudflare
 	CodeQuotaUnavailable     Code = "quota_unavailable"     // every target
 	CodeUsageUnavailable     Code = "usage_unavailable"     // shape, datadome
-	CodeOutcomesUnavailable  Code = "outcomes_unavailable"  // shape /solve/outcome
+	CodeOutcomesUnavailable  Code = "outcomes_unavailable"  // shape, recaptcha /solve/outcome
 	CodeServerBusy           Code = "server_busy"           // in the catalog; no target answers it yet
 	CodeInternalError        Code = "internal_error"        // shape, datadome, cloudflare
 )
