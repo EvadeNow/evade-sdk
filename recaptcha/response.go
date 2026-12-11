@@ -2,8 +2,9 @@ package recaptcha
 
 type Response struct {
 	Success bool   `json:"success"`
-	Task    string `json:"task"`  // Task
-	Token   string `json:"token"` // the reload's rresp token or the v2 userverify answer, for the page's form or API call
+	Task    string `json:"task"`               // Task
+	SolveID string `json:"solve_id,omitempty"` // identifies this solve to ReportOutcome; also the X-Solve-Id header
+	Token   string `json:"token"`              // the reload's rresp token or the v2 userverify answer, for the page's form or API call
 	// Score is always nil: the score is not observable client-side, only
 	// the site's own server-side siteverify call sees it.
 	Score *float64 `json:"score"`

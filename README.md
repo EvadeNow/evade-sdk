@@ -297,6 +297,21 @@ not a public request selector. `GenMS` times native minting and reload-body
 serialization only: own decode, device/exit lookup, waits and network are
 excluded. Measure your own wall time for end-to-end latency.
 
+After the site answered, tell the API whether it accepted the token;
+`SolveID` (also the `X-Solve-Id` response header) names the solve:
+
+```go
+_, err = recaptcha.ReportOutcome(ctx, client, recaptcha.OutcomeReport{
+	SolveID:      res.SolveID,
+	Outcome:      recaptcha.OutcomeBlocked, // or recaptcha.OutcomeSuccess
+	TargetStatus: 403,
+})
+```
+
+A gsearch session's outcome goes the same way with `Task: "gsearch"`.
+Reports are not metered; `404 solve_not_found` right after the solve clears
+on a retry a few seconds later.
+
 `Solve` validates required fields/version/host locally, plus supplied
 script bodies; optional page-fact relationships are validated by the
 server. Errors are `*recaptcha.Error`, wrapping `*evade.APIError` for server

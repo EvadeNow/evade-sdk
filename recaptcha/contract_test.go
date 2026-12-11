@@ -44,10 +44,10 @@ func TestRequestMatchesGolden(t *testing.T) {
 	}
 }
 
-const goldenResponse = `{"success":true,"task":"recaptcha","token":"03AFcWeA-token","score":null,"verification":null,"genMs":12.5}`
+const goldenResponse = `{"success":true,"task":"recaptcha","solve_id":"0199e2a4-5b1c-7d3e-8f40-1a2b3c4d5e6f","token":"03AFcWeA-token","score":null,"verification":null,"genMs":12.5}`
 
 func wantResponse() recaptcha.Response {
-	return recaptcha.Response{Success: true, Task: recaptcha.Task, Token: "03AFcWeA-token", GenMS: 12.5}
+	return recaptcha.Response{Success: true, Task: recaptcha.Task, SolveID: "0199e2a4-5b1c-7d3e-8f40-1a2b3c4d5e6f", Token: "03AFcWeA-token", GenMS: 12.5}
 }
 
 // score is null on the wire and nil here: it is not observable
@@ -70,7 +70,7 @@ func TestResponseGoldenDecodesEveryField(t *testing.T) {
 
 // The solved image challenge rides as verification.challenge in gman's
 // ChallengeSolve/ChallengeRound shape (gman/core/recaptcha/challenge.go).
-const goldenChallengeResponse = `{"success":true,"task":"recaptcha","token":"03AFcWeA-token","score":null,"verification":{"challenge":{"type":"dynamic","rounds":2,"tiles":[[1,4],[2]],"steps":[{"round":1,"class":"dynamic","tiles":[[1,4]],"replaceimage":2,"reserved_grid":false,"answer":"next:dynamic","ms":5400},{"round":2,"class":"dynamic","replaceimage":0,"reserved_grid":true,"answer":"solved","ms":3100}]}},"genMs":12.5}`
+const goldenChallengeResponse = `{"success":true,"task":"recaptcha","solve_id":"0199e2a4-5b1c-7d3e-8f40-1a2b3c4d5e6f","token":"03AFcWeA-token","score":null,"verification":{"challenge":{"type":"dynamic","rounds":2,"tiles":[[1,4],[2]],"steps":[{"round":1,"class":"dynamic","tiles":[[1,4]],"replaceimage":2,"reserved_grid":false,"answer":"next:dynamic","ms":5400},{"round":2,"class":"dynamic","replaceimage":0,"reserved_grid":true,"answer":"solved","ms":3100}]}},"genMs":12.5}`
 
 func TestResponseDecodesChallengeVerification(t *testing.T) {
 	var got recaptcha.Response
@@ -165,7 +165,7 @@ func TestSolveSendsTaskAndToleratesUnknownResponseKeys(t *testing.T) {
 		}, `,"pageScripts":[{"name":"inline#1","body":"eCgp","inserted":true}],"pageStylesheets":[{"name":"https://www.example.com/a.css","body":"YXt9"}],"pageLoad":{"loaderMs":0,"blockingDoneMs":0,"elapsedMs":1},"pageElements":[{"active":{"tag":"BUTTON","id":"login","class":"","text":""},"pointer":null,"scriptFocus":[{"tag":"INPUT","id":"","class":"","text":""}],"moments":[{"from":"navigation","active":{"tag":"BODY","id":"","class":"","text":""},"valuedFields":[],"url":"https://www.example.com","alertWords":0}]}],"pageMutations":[{"attributes":["class"],"tags":["DIV"],"changesMin":1,"changesMax":2}],"pageHeap":{"minBytes":1000,"maxBytes":2000,"growthBP":[-1,1]}`},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			client, line, sent := server(t, http.StatusOK, nil, []byte(`{"stages":[{"name":"reload","status":200}],"success":true,"task":"recaptcha","token":"03AFcWeA-token","score":null,"verification":null,"genMs":12.5}`))
+			client, line, sent := server(t, http.StatusOK, nil, []byte(`{"stages":[{"name":"reload","status":200}],"success":true,"task":"recaptcha","solve_id":"0199e2a4-5b1c-7d3e-8f40-1a2b3c4d5e6f","token":"03AFcWeA-token","score":null,"verification":null,"genMs":12.5}`))
 			request := checkoutRequest()
 			test.set(&request)
 			got, err := recaptcha.Solve(context.Background(), client, request)
