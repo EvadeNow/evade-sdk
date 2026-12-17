@@ -91,8 +91,10 @@ func (b Browser) UserAgent() string { return b.Agent.Raw }
 // every qantas, qatar, flyingblue and evaair HAR navigation and image;
 // Chrome 154's canada_reg/chrome154 images carry none; Windows Chrome
 // 158.0.8127.37's gman/hars/experiment_manysearch.har, 10 document + 7
-// iframe navigations and 90 images, one value each), WebKit's fixed
-// document string. Only Chromium 151-158 (and WebKit documents) are
+// iframe navigations and 90 images, one value each; Windows Chrome 159's
+// gman/v3/testdata/hars/recaptcha_v3demo_reloads_1217.har.gz, 67 document
+// + 66 iframe navigations and 67 images, the 155 values), WebKit's fixed
+// document string. Only Chromium 151-159 (and WebKit documents) are
 // witnessed; any other build is refused rather than guessed.
 const (
 	chromiumNavigationAccept    = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7"
@@ -110,12 +112,12 @@ func (b Browser) NavigationAccept() (string, error) {
 	switch {
 	case a.Family.Blink() && a.ChromiumMajor >= 151 && a.ChromiumMajor <= 154:
 		return chromiumNavigationAccept, nil
-	case a.Family.Blink() && a.ChromiumMajor >= 155 && a.ChromiumMajor <= 158:
+	case a.Family.Blink() && a.ChromiumMajor >= 155 && a.ChromiumMajor <= 159:
 		return chromium155NavigationAccept, nil
 	case a.Family == useragent.FamilySafariIOS || a.Family == useragent.FamilySafariMacOS:
 		return webkitNavigationAccept, nil
 	}
-	return "", fmt.Errorf("transport: the navigation Accept of %q is witnessed by no capture (Chromium 151-158 and Safari are)", a.Raw)
+	return "", fmt.Errorf("transport: the navigation Accept of %q is witnessed by no capture (Chromium 151-159 and Safari are)", a.Raw)
 }
 
 // ImageAccept is the Accept header of the browser build's image fetches
@@ -125,10 +127,10 @@ func (b Browser) ImageAccept() (string, error) {
 	switch {
 	case a.Family.Blink() && a.ChromiumMajor >= 151 && a.ChromiumMajor <= 154:
 		return chromiumImageAccept, nil
-	case a.Family.Blink() && a.ChromiumMajor >= 155 && a.ChromiumMajor <= 158:
+	case a.Family.Blink() && a.ChromiumMajor >= 155 && a.ChromiumMajor <= 159:
 		return chromium155ImageAccept, nil
 	}
-	return "", fmt.Errorf("transport: the image Accept of %q is witnessed by no capture (Chromium 151-158 is)", a.Raw)
+	return "", fmt.Errorf("transport: the image Accept of %q is witnessed by no capture (Chromium 151-159 is)", a.Raw)
 }
 
 // DesktopChrome reports the desktop Chrome model.
